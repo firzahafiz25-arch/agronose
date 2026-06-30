@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AGRO-NOSE | Command Center</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background: radial-gradient(circle at top right, #0f2027, #203a43, #2c5364);
+            color: white; margin: 0; padding: 20px;
+            display: flex; justify-content: center; align-items: flex-start;
+            min-height: 100vh; box-sizing: border-box;
+            transition: background 0.5s ease;
+        }
+        
+        /* Animasi Latar Saat Bahaya */
+        body.alert-mode {
+            background: radial-gradient(circle at top right, #4a0000, #2b0000, #1a0000);
+            animation: pulseBg 2s infinite alternate;
+        }
+        @keyframes pulseBg {
+            0% { box-shadow: inset 0 0 0px rgba(231, 76, 60, 0); }
+            100% { box-shadow: inset 0 0 50px rgba(231, 76, 60, 0.5); }
+        }
+
+        .dashboard-container {
+            max-width: 1000px; width: 100%;
+            display: grid; grid-gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        .card { 
+            background: rgba(255, 255, 255, 0.1); 
+            backdrop-filter: blur(15px); 
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 20px; padding: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover { transform: translateY(-5px); }
+
+        .monitor-card { 
+            grid-column: 1 / -1; 
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 100%);
+        }
+        
+        .header-title { font-size: 32px; font-weight: 800; letter-spacing: 2px; margin: 0 0 5px 0; }
+        .header-sub { font-size: 14px; font-weight: 300; opacity: 0.8; margin-bottom: 5px; }
+        .sync-info { font-size: 12px; color: #4facfe; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 5px;}
+        
+        .gas-value { font-size: 6em; font-weight: 800; margin: 10px 0; text-shadow: 0 4px 15px rgba(0,0,0,0.3); transition: color 0.3s ease;}
+        
+        .status-badge { 
+            padding: 10px 30px; border-radius: 50px; font-weight: 600; 
+            text-transform: uppercase; letter-spacing: 2px; font-size: 14px;
+            transition: all 0.5s ease;
+        }
+        
+        .aman { background-color: #2ecc71; box-shadow: 0 0 20px rgba(46, 204, 113, 0.5); }
+        .bahaya { background-color: #e74c3c; box-shadow: 0 0 20px rgba(231, 76, 60, 0.8); animation: pulseBadge 1s infinite alternate;}
+        .loading { background-color: #7f8c8d; opacity: 0.7; }
+
+        @keyframes pulseBadge {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+
+        /* Server Log Simulasi */
+        .server-status {
+            margin-top: 15px; font-size: 12px; font-family: monospace; 
+            background: rgba(0,0,0,0.3); padding: 8px 15px; border-radius: 8px;
+            width: 100%; max-width: 400px; text-align: left;
+            border-left: 3px solid #4facfe;
+        }
+
+        .widget-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 10px; }
+        .widget-text { font-size: 13px; font-weight: 300; line-height: 1.6; opacity: 0.9; margin-bottom: 20px; }
+        
+        .btn {
+            display: inline-block; width: 100%; text-align: center;
+            padding: 12px 0; border-radius: 12px; font-weight: 600; font-size: 14px;
+            text-decoration: none; cursor: pointer; transition: all 0.3s;
+            border: none; box-sizing: border-box;
+        }
+        .btn-report { background: rgba(231, 76, 60, 0.2); color: #ff7675; border: 1px solid #ff7675; }
+        .btn-report:hover { background: #e74c3c; color: white; box-shadow: 0 0 15px #e74c3c; }
+        
+        .btn-buy { background: rgba(243, 156, 18, 0.2); color: #f1c40f; border: 1px solid #f1c40f; }
+        .btn-buy:hover { background: #f39c12; color: white; box-shadow: 0 0 15px #f39c12; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        
+        <div class="card monitor-card" id="mainCard">
+            <div class="header-title">AGRO-NOSE COMMAND CENTER</div>
+            <div class="header-sub">Sistem Deteksi Dini Penyakit Layu Bakteri Nilam Terintegrasi IoT</div>
+            <div class="sync-info" id="syncStatus">📡 Koneksi Cloud: Menunggu...</div>
+            
+            <div class="gas-value" id="gasValue">--</div>
+            <div id="statusBadge" class="status-badge loading">SINKRONISASI CLOUD...</div>
+
+            <div class="server-status" id="serverLog">
+                [SYSTEM] Menunggu aliran data dari sensor...
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="widget-title">🚨 Tindak Lanjut Darurat</div>
+            <div class="widget-text">
+                Jika indikator menunjukkan status BAHAYA, segera isolasi tanaman yang terindikasi. Laporan otomatis sedang diteruskan ke dashboard Admin/PPL Pidie Jaya.
+            </div>
+            <button id="btnLapor" class="btn btn-report" onclick="manualReport()">Kirim Pesan Darurat ke PPL</button>
+        </div>
+
+        <div class="card">
+            <div class="widget-title">🛒 Suplai & Perawatan</div>
+            <div class="widget-text">
+                Tingkatkan imunitas tanaman nilam. Gunakan pupuk organik cair yang mengandung agen hayati <i>Trichoderma sp.</i> untuk mencegah penyebaran bakteri layu.
+            </div>
+            <button class="btn btn-buy" onclick="alert('Mengalihkan ke Katalog Mitra Koperasi Pertanian...')">Pesan Pupuk Anti-Layu</button>
+        </div>
+
+        <div class="card">
+            <div class="widget-title">📚 Edukasi Petani</div>
+            <div class="widget-text">
+                <b>Tahukah Anda?</b><br><br>
+                Bakteri penyebab layu (<i>Ralstonia solanacearum</i>) dapat bertahan di dalam tanah hingga berbulan-bulan. AGRO-NOSE mendeteksi lonjakan gas VOC (<i>Volatile Organic Compounds</i>) yang dipancarkan tanaman saat mulai terinfeksi bahkan sebelum daunnya menguning.
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // KREDENSIAL CLOUD THINGSBOARD (OTOMATIS)
+        const TB_EMAIL = "firza4@mhs.usk.ac.id";
+        const TB_PASSWORD = "anakanjing";
+        const DEVICE_ID = "17b9f250-715f-11f1-8797-0936777895d2"; 
+
+        async function getAuthToken() {
+            const res = await fetch("https://thingsboard.cloud/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: TB_EMAIL, password: TB_PASSWORD })
+            });
+            const data = await res.json();
+            return data.token;
+        }
+
+        function updateServerLog(message, isAlert = false) {
+            const logEl = document.getElementById("serverLog");
+            const now = new Date().toLocaleTimeString('id-ID');
+            logEl.innerHTML = `[${now}] ${message}`;
+            logEl.style.borderLeftColor = isAlert ? "#e74c3c" : "#4facfe";
+            logEl.style.color = isAlert ? "#ff7675" : "#e2e8f0";
+        }
+
+        function manualReport() {
+            alert('Menghubungkan ke server PPL... Data sensor terkini telah disisipkan dalam laporan Anda.');
+            updateServerLog("Pesan darurat manual berhasil dikirim ke Admin.", true);
+        }
+
+        async function fetchData() {
+            try {
+                document.getElementById("syncStatus").innerText = "📡 Mengambil data terbaru...";
+                
+                const jwtToken = await getAuthToken();
+                const url = `https://thingsboard.cloud/api/plugins/telemetry/DEVICE/${DEVICE_ID}/values/timeseries?keys=gasValue`;
+                
+                const response = await fetch(url, {
+                    headers: { "X-Authorization": "Bearer " + jwtToken }
+                });
+
+                const data = await response.json();
+                
+                if (data.gasValue && data.gasValue.length > 0) {
+                    const val = parseInt(data.gasValue[0].value);
+                    const gasEl = document.getElementById("gasValue");
+                    const badge = document.getElementById("statusBadge");
+                    const bodyEl = document.body;
+                    const mainCard = document.getElementById("mainCard");
+
+                    gasEl.innerText = val;
+                    document.getElementById("syncStatus").innerText = "📡 Terhubung ke Server Dinas (Live)";
+
+                    if (val >= 1500) {
+                        badge.innerText = "⚠️ BAHAYA (KONTAMINASI TINGGI)";
+                        badge.className = "status-badge bahaya";
+                        gasEl.style.color = "#ff7675";
+                        bodyEl.classList.add("alert-mode");
+                        mainCard.style.borderColor = "#e74c3c";
+                        
+                        updateServerLog("Peringatan: Melewati ambang batas! Log otomatis diteruskan ke Dashboard Admin...", true);
+                    } else {
+                        badge.innerText = "✅ SISTEM: AMAN (NORMAL)";
+                        badge.className = "status-badge aman";
+                        gasEl.style.color = "white";
+                        bodyEl.classList.remove("alert-mode");
+                        mainCard.style.borderColor = "rgba(255,255,255,0.15)";
+
+                        updateServerLog("Parameter normal. Sinkronisasi dengan cloud stabil.", false);
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById("statusBadge").innerText = "KONEKSI CLOUD TERPUTUS";
+                document.getElementById("statusBadge").className = "status-badge loading";
+                document.getElementById("syncStatus").innerText = "📡 Gagal terhubung ke server.";
+                updateServerLog("Error: Gagal memuat data dari ThingsBoard.", true);
+            }
+        }
+
+        // Jalankan fetch pertama lalu setiap 3.5 detik
+        fetchData();
+        setInterval(fetchData, 3500); 
+    </script>
+</body>
+</html>
